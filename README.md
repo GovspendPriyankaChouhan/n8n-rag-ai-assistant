@@ -1,132 +1,131 @@
 # n8n RAG AI Assistant
 
-An end-to-end Retrieval-Augmented Generation (RAG) demonstration built with n8n, Google Drive, Google Gemini, Hugging Face embeddings, and Pinecone. The project uses a fictional office-supplies business knowledge base to demonstrate document ingestion and conversational question answering.
+An end-to-end Retrieval-Augmented Generation (RAG) AI assistant built using n8n, Google Gemini, Hugging Face, Pinecone, and Google Drive.
 
-## Project overview
+This project demonstrates how business documents can be ingested, processed, converted into vector embeddings, and retrieved to support context-aware conversational AI responses.
 
-The solution is implemented as two separate n8n workflows. They are separate because document ingestion and user-facing chat have different triggers and purposes; together, they form one project.
+## Project Overview
 
-### Workflow 01 — RAG Document Ingestion
+The solution consists of two independent but connected workflows:
 
-**Purpose:** Load a document from Google Drive, extract and split its content, create embeddings, and insert the resulting documents into Pinecone.
+1. **RAG Document Ingestion** – Processes documents and stores their embeddings in Pinecone.
+2. **Conversational RAG AI Agent** – Retrieves relevant information from Pinecone and uses an AI agent to answer user questions.
 
-Main nodes:
-1. **Google Drive Trigger** — detects a newly created file in the configured Drive location.
-2. **Download file** — downloads the file content.
-3. **Default Data Loader** — loads document content from the downloaded binary file.
-4. **Recursive Character Text Splitter** — splits the loaded content into smaller chunks.
-5. **Hugging Face Inference Embeddings** — creates vector embeddings for the document chunks.
-6. **Pinecone Vector Store** — inserts the embedded documents into the configured Pinecone index.
-
-The workflow export also contains an HTTP Request node used during the original Pinecone index setup. It is disconnected from the ingestion execution path and is not required for routine document ingestion once the index has been created. Review and configure it separately before using it for any index-management operation.
-
-### Workflow 02 — Conversational RAG AI Agent
-
-**Purpose:** Accept a chat question, retrieve relevant knowledge from Pinecone, and generate a conversational answer.
-
-Main nodes:
-1. **When chat message received** — receives the user's message.
-2. **AI Agent** — orchestrates the response and retrieval process.
-3. **Google Gemini Chat Model** — generates the natural-language response.
-4. **Pinecone Vector Store** — provides the knowledge-search tool used by the agent.
-5. **Hugging Face Inference Embeddings** — embeds the search query using the compatible embedding model.
-6. **Simple Memory** — maintains conversational context.
+A fictional company, Northstar Office Supplies, is used as the sample knowledge-base scenario.
 
 ## Architecture
 
-```text
-Google Drive
-    |
-    v
-Google Drive Trigger -> Download file
-                              |
-                              v
-                       Default Data Loader
-                              ^
-                              |
-                  Recursive Character Text Splitter
-                              |
-                              v
-                    Pinecone Vector Store
-                              ^
-                              |
-                    Hugging Face Embeddings
+### Workflow 01 — RAG Document Ingestion
 
+**Objective:** Automatically process documents uploaded to a designated Google Drive folder and store their content in Pinecone.
 
-Chat Trigger -> AI Agent -> Response
-                  |   |  \
-                  |   |   +-> Simple Memory
-                  |   +------> Google Gemini Chat Model
-                  +----------> Pinecone Knowledge Search
-                                  ^
-                                  |
-                         Hugging Face Embeddings
-```
+Workflow components:
 
-## Technology stack
+- **Google Drive Trigger:** Detects newly created files.
+- **Download File:** Downloads the selected document.
+- **Default Data Loader:** Extracts document content.
+- **Recursive Character Text Splitter:** Divides content into smaller chunks.
+- **Hugging Face Embeddings:** Converts text into vector embeddings.
+- **Pinecone Vector Store:** Stores the processed documents for retrieval.
 
-- **n8n** — workflow automation and AI orchestration
-- **Google Drive** — source document storage and trigger
-- **Google Gemini** — conversational language model
-- **Hugging Face Inference** — text embedding generation
-- **Pinecone** — vector database and semantic retrieval
-- **RAG** — retrieval-augmented response generation pattern
+![RAG Document Ingestion Workflow](RAG_01.png)
 
-## Sample knowledge base
+### Workflow 02 — Conversational RAG AI Agent
 
-`knowledge-base/Northstar_Office_Supplies_Knowledge_Base.pdf` is a fictional sample document used to demonstrate the workflow. Northstar is only the example business represented in the knowledge-base content; it is not the name of the project or repository.
+**Objective:** Answer user questions using relevant information retrieved from the indexed knowledge base.
 
-## Repository structure
+Workflow components:
 
-```text
-n8n-rag-ai-assistant/
-├── README.md
-├── workflows/
-│   ├── 01-rag-document-ingestion.json
-│   └── 02-conversational-rag-ai-agent.json
-├── knowledge-base/
-│   └── Northstar_Office_Supplies_Knowledge_Base.pdf
-└── screenshots/
-    └── (add workflow screenshots here)
-```
+- **When Chat Message Received:** Receives the user's message.
+- **AI Agent:** Orchestrates the question-answering process.
+- **Google Gemini Chat Model:** Generates conversational responses.
+- **Pinecone Vector Store:** Retrieves relevant knowledge-base information.
+- **Hugging Face Embeddings:** Converts queries into vectors for retrieval.
+- **Simple Memory:** Maintains conversational context.
 
-## Setup overview
+![Conversational RAG AI Agent](RAG_02.png)
 
-1. Create or open an n8n instance.
-2. Create a Google Drive folder for the documents and upload the sample PDF.
-3. Create a Pinecone index. Its vector dimension and similarity metric must match the selected embedding model and the model used by both workflows.
-4. Import the two JSON workflow files from the `workflows` folder into n8n.
-5. Reconnect your own Google Drive, Pinecone, Hugging Face, and Google Gemini credentials in the imported nodes.
-6. Select/configure the correct Google Drive folder and Pinecone index in the relevant nodes.
-7. Confirm that the same compatible Hugging Face embedding model is used for ingestion and retrieval.
-8. Test document ingestion, then test the chat workflow with questions answered by the sample PDF.
-9. Activate/publish the workflows only after testing and checking the credentials and permissions.
+## Technology Stack
 
-**Important:** Workflow exports do not contain usable credentials. You must reconnect credentials and review node settings after importing. The Pinecone index must already exist before the ingestion workflow can insert documents.
+| Technology | Purpose |
+|---|---|
+| n8n | Workflow automation and AI orchestration |
+| Google Drive | Document storage and ingestion trigger |
+| Google Gemini | Conversational language model |
+| Hugging Face | Text embedding generation |
+| Pinecone | Vector database and semantic retrieval |
+| RAG | Grounded knowledge retrieval |
 
-## Security
+## Sample Knowledge Base
 
-- Never commit API keys, access tokens, passwords, credential exports, or private webhook URLs.
-- Use n8n's credential manager rather than hardcoding secrets in workflow nodes.
-- Review exported JSON files before publishing them publicly.
-- If a key has ever been exposed, revoke it and create a replacement.
+The project includes a fictional office supplies knowledge base containing:
 
-## Current scope and limitations
+- Company information
+- Product catalogue and pricing
+- Ordering and payment procedures
+- Shipping and delivery policies
+- Returns and refund procedures
+- Product warranties
+- Customer support information
+- Frequently asked questions
 
-- The sample knowledge base is fictional and intended for demonstration.
-- The ingestion trigger is configured for newly created files; update detection, duplicate prevention, and deletion synchronisation are not implemented as dedicated features in this version.
-- The assistant's answer quality depends on document quality, chunking, embedding compatibility, retrieval settings, and the language model.
-- This is a knowledge-retrieval assistant; it does not place orders, issue refunds, or perform business transactions.
+**Sample document:** `Northstar_Office_Supplies_Knowledge_Base.pdf`
 
-## Possible future enhancements
+## Example Use Cases
 
-- Handle document updates and deletions.
-- Add duplicate detection and metadata filters.
-- Include source references in answers.
-- Add retrieval evaluation and response-quality testing.
-- Add logging, retries, and error notifications.
-- Connect the assistant to a helpdesk or order-management system.
+The assistant can respond to questions such as:
 
-## Project outcome
+- What products are available?
+- What is the price of a particular product?
+- What are the available payment options?
+- What is the delivery timeline?
+- What is the return and refund policy?
+- What warranty applies to a product?
 
-This project demonstrates how to build a document ingestion pipeline and a conversational RAG assistant using low-code workflow automation, embeddings, vector search, and a large language model.
+Responses are generated using information retrieved from the knowledge base.
+
+## Setup Instructions
+
+To reproduce this project:
+
+1. Set up an n8n instance.
+2. Configure Google Drive credentials.
+3. Upload the sample PDF to a designated Google Drive folder.
+4. Create a Pinecone index compatible with the selected embedding model.
+5. Configure Hugging Face embedding credentials.
+6. Configure Google Gemini credentials.
+7. Import the two workflow JSON files from the `workflows` directory.
+8. Reconnect the required credentials and configure the Google Drive folder.
+9. Configure the Pinecone index in both workflows.
+10. Activate the ingestion workflow and publish the conversational workflow.
+
+**Note:** API credentials are not included in this repository. Configure your own credentials before executing the workflows.
+
+## Current Implementation Scope
+
+- Document ingestion is configured for newly created files.
+- PDF extraction and text chunking are implemented.
+- Vector embeddings are stored in Pinecone.
+- The conversational agent retrieves information from the vector store.
+- Simple Memory supports conversational context.
+
+Document update synchronisation, duplicate detection, document deletion handling, and retrieval evaluation are potential future enhancements.
+
+## Future Enhancements
+
+- Support additional document formats.
+- Implement document update and deletion synchronisation.
+- Add duplicate document detection.
+- Include source citations in responses.
+- Improve retrieval using metadata filtering and reranking.
+- Add retrieval accuracy and response-quality evaluation.
+- Implement workflow error handling and monitoring.
+- Integrate with customer support systems.
+
+## Project Outcome
+
+This project demonstrates the practical implementation of a document-based RAG architecture using workflow automation, vector databases, embedding models, and conversational AI.
+
+It showcases how unstructured business information can be transformed into a searchable knowledge base and made accessible through a conversational interface.
+
+**Technologies:** n8n | RAG | Google Gemini | Hugging Face | Pinecone | Google Drive | AI Agents
